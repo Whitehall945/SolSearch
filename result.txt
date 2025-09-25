@@ -1,0 +1,2928 @@
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(unsigned v) 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned decay = 100;
+
+    // Dynamic decay based on previous activity with exponential smoothing
+    if (prev_act > (1 << 24)) {
+        decay = 50; // Aggressive decay for extremely high activity
+    } else if (prev_act > (1 << 22)) {
+        decay = 70; // High activity decay
+    } else if (prev_act > (1 << 20)) {
+        decay = 85; // Medium activity decay
+    } else if (prev_act > (1 << 18)) {
+        decay = 95; // Low activity decay
+    } else {
+        decay = 100; // No decay for very low activity
+    }
+
+    // Calculate new activity with adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Early rescale check to prevent overflow
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if variable is in the queue
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Apply decay to variables in the queue to prevent over-prioritization
+    if (in_queue) {
+        act = (act * 99) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Check for stable activity patterns to avoid stagnation
+    if (prev_act > (1 << 18) && act <= (prev_act * 105) / 100) {
+        // Temporary boost for variables showing minimal change
+        act = (act * 102) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Check if variable is not in the queue and has low activity
+    if (!in_queue && act < (prev_act * 90) / 100) {
+        // Temporary boost for underutilized variables
+        act = (act * 110) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Final rescale check for numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update the activity value
+    m_activity[v] = act;
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned decay = 100;
+
+    // Dynamic decay based on previous activity with exponential smoothing
+    if (prev_act > (1 << 24)) {
+        decay = 50; // Aggressive decay for extremely high activity
+    } else if (prev_act > (1 << 22)) {
+        decay = 70; // High activity decay
+    } else if (prev_act > (1 << 20)) {
+        decay = 85; // Medium activity decay
+    } else if (prev_act > (1 << 18)) {
+        decay = 95; // Low activity decay
+    } else {
+        decay = 100; // No decay for very low activity
+    }
+
+    // Calculate new activity with adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Early rescale check to prevent overflow
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if variable is in the queue
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Apply decay to variables in the queue to prevent over-prioritization
+    if (in_queue) {
+        act = (act * 99) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Check for stable activity patterns to avoid stagnation
+    if (prev_act > (1 << 18) && act <= (prev_act * 105) / 100) {
+        // Temporary boost for variables showing minimal change
+        act = (act * 102) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Check if variable is not in the queue and has low activity
+    if (!in_queue && act < (prev_act * 90) / 100) {
+        // Temporary boost for underutilized variables
+        act = (act * 110) / 100;
+        if (act > (1 << 24)) {
+            rescale_activity();
+        }
+    }
+
+    // Final rescale check for numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update the activity value
+    m_activity[v] = act;
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 20.690876960754395
+Evaluate time: 11.810910701751709
+Sample orders: 354
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    bool is_in_queue = m_case_split_queue.contains(v);
+    
+    // Dynamic decay based on activity level and queue membership
+    unsigned decay;
+    if (prev_act > (1 << 22)) {
+        decay = 80; // Very high activity: aggressive decay
+    } else if (prev_act > (1 << 20)) {
+        decay = 90; // High activity: moderate decay
+    } else if (prev_act > (1 << 18)) {
+        decay = 93; // Medium-high activity: slight decay
+    } else if (prev_act > (1 << 16)) {
+        decay = 96; // Medium activity: minimal decay
+    } else {
+        decay = 99; // Low activity: no decay
+    }
+    
+    // Adjust decay based on queue membership to balance priorities
+    if (is_in_queue) {
+        decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+    } else {
+        decay = std::min(decay, 99); // Encourage non-queue variables to join
+    }
+    
+    // Calculate new activity with dynamic decay and adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+    
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Determine dynamic threshold for queue update based on activity context
+    unsigned threshold;
+    if (prev_act > (1 << 20)) {
+        threshold = prev_act * 5 / 100; // High activity variables need larger increase
+    } else if (prev_act > (1 << 15)) {
+        threshold = prev_act * 7 / 100; // Medium activity variables
+    } else {
+        threshold = prev_act * 10 / 100; // Low activity variables
+    }
+    
+    // Check if the activity increased significantly to update the queue
+    if (act > threshold) {
+        if (is_in_queue) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned decay = 99; // Default decay rate for low activity variables
+    
+    // Adjust decay based on activity level and recent usage patterns
+    if (prev_act > (1 << 20)) {
+        decay = 90; // High activity: aggressive decay to prevent dominance
+    } else if (prev_act > (1 << 16)) {
+        decay = 93; // Medium-high activity: moderate decay
+    } else if (prev_act > (1 << 12)) {
+        decay = 96; // Medium activity: slight decay to encourage exploration
+    } else {
+        decay = 99; // Low activity: minimal decay to maintain diversity
+    }
+    
+    // Calculate new activity with dynamic decay and adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+    
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Determine dynamic threshold for queue update based on activity context
+    unsigned threshold;
+    if (prev_act > (1 << 20)) {
+        threshold = prev_act * 5 / 100; // High activity variables need larger increase
+    } else if (prev_act > (1 << 15)) {
+        threshold = prev_act * 7 / 100; // Medium activity variables
+    } else {
+        threshold = prev_act * 10 / 100; // Low activity variables
+    }
+    
+    // Check if the activity increased significantly to update the queue
+    if (act > threshold) {
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    bool is_in_queue = m_case_split_queue.contains(v);
+    
+    // Dynamic decay based on activity level and queue membership
+    unsigned decay;
+    if (prev_act > (1 << 22)) {
+        decay = 80; // Very high activity: aggressive decay
+    } else if (prev_act > (1 << 20)) {
+        decay = 90; // High activity: moderate decay
+    } else if (prev_act > (1 << 18)) {
+        decay = 93; // Medium-high activity: slight decay
+    } else if (prev_act > (1 << 16)) {
+        decay = 96; // Medium activity: minimal decay
+    } else {
+        decay = 99; // Low activity: no decay
+    }
+    
+    // Adjust decay based on queue membership to balance priorities
+    if (is_in_queue) {
+        decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+    } else {
+        decay = std::min(decay, 99); // Encourage non-queue variables to join
+    }
+    
+    // Calculate new activity with dynamic decay and adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+    
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Determine dynamic threshold for queue update based on activity context
+    unsigned threshold;
+    if (prev_act > (1 << 20)) {
+        threshold = prev_act * 5 / 100; // High activity variables need larger increase
+    } else if (prev_act > (1 << 15)) {
+        threshold = prev_act * 7 / 100; // Medium activity variables
+    } else {
+        threshold = prev_act * 10 / 100; // Low activity variables
+    }
+    
+    // Check if the activity increased significantly to update the queue
+    if (act > threshold) {
+        if (is_in_queue) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+Error executing script: Command '['/home/whl/SolSearch/implementation/z3/temp/z3.sh', '/home/whl/SolSearch/dataset/test_eval', '2', '2', '2']' returned non-zero exit status 1.
+Stdout: Re-compiling Z3...
+src/sat/inc_activity.cpp
+src/sat/sat_solver.cpp
+
+Stderr: ../src/sat/inc_activity.cpp: In member function ‘void sat::solver::inc_activity(sat::bool_var)’:
+../src/sat/inc_activity.cpp:24:29: error: no matching function for call to ‘max(unsigned int&, int)’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.h:21,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algobase.h:254:5: note: candidate: ‘template<class _Tp> constexpr const _Tp& std::max(const _Tp&, const _Tp&)’
+  254 |     max(const _Tp& __a, const _Tp& __b)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:254:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:24:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.h:21,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algobase.h:300:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr const _Tp& std::max(const _Tp&, const _Tp&, _Compare)’
+  300 |     max(const _Tp& __a, const _Tp& __b, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:300:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:24:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/heap.h:21,
+                 from ../src/util/var_queue.h:21,
+                 from ../src/sat/sat_solver.h:22,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algo.h:3461:5: note: candidate: ‘template<class _Tp> constexpr _Tp std::max(std::initializer_list<_Tp>)’
+ 3461 |     max(initializer_list<_Tp> __l)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3461:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:24:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/heap.h:21,
+                 from ../src/util/var_queue.h:21,
+                 from ../src/sat/sat_solver.h:22,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algo.h:3467:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr _Tp std::max(std::initializer_list<_Tp>, _Compare)’
+ 3467 |     max(initializer_list<_Tp> __l, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3467:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:24:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+../src/sat/inc_activity.cpp:26:29: error: no matching function for call to ‘min(unsigned int&, int)’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.h:21,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algobase.h:230:5: note: candidate: ‘template<class _Tp> constexpr const _Tp& std::min(const _Tp&, const _Tp&)’
+  230 |     min(const _Tp& __a, const _Tp& __b)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:230:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:26:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.h:21,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algobase.h:278:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr const _Tp& std::min(const _Tp&, const _Tp&, _Compare)’
+  278 |     min(const _Tp& __a, const _Tp& __b, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:278:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:26:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/heap.h:21,
+                 from ../src/util/var_queue.h:21,
+                 from ../src/sat/sat_solver.h:22,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algo.h:3449:5: note: candidate: ‘template<class _Tp> constexpr _Tp std::min(std::initializer_list<_Tp>)’
+ 3449 |     min(initializer_list<_Tp> __l)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3449:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:26:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/heap.h:21,
+                 from ../src/util/var_queue.h:21,
+                 from ../src/sat/sat_solver.h:22,
+                 from ../src/sat/inc_activity.cpp:1:
+/usr/include/c++/11/bits/stl_algo.h:3455:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr _Tp std::min(std::initializer_list<_Tp>, _Compare)’
+ 3455 |     min(initializer_list<_Tp> __l, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3455:5: note:   template argument deduction/substitution failed:
+../src/sat/inc_activity.cpp:26:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp: In member function ‘void sat::solver::inc_activity(sat::bool_var)’:
+../src/sat/inc_activity.cpp:24:29: error: no matching function for call to ‘max(unsigned int&, int)’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.cpp:21:
+/usr/include/c++/11/bits/stl_algobase.h:254:5: note: candidate: ‘template<class _Tp> constexpr const _Tp& std::max(const _Tp&, const _Tp&)’
+  254 |     max(const _Tp& __a, const _Tp& __b)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:254:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:24:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.cpp:21:
+/usr/include/c++/11/bits/stl_algobase.h:300:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr const _Tp& std::max(const _Tp&, const _Tp&, _Compare)’
+  300 |     max(const _Tp& __a, const _Tp& __b, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:300:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:24:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/max_cliques.h:22,
+                 from ../src/sat/sat_solver.cpp:27:
+/usr/include/c++/11/bits/stl_algo.h:3461:5: note: candidate: ‘template<class _Tp> constexpr _Tp std::max(std::initializer_list<_Tp>)’
+ 3461 |     max(initializer_list<_Tp> __l)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3461:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:24:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/max_cliques.h:22,
+                 from ../src/sat/sat_solver.cpp:27:
+/usr/include/c++/11/bits/stl_algo.h:3467:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr _Tp std::max(std::initializer_list<_Tp>, _Compare)’
+ 3467 |     max(initializer_list<_Tp> __l, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3467:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:24:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   24 |             decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+      |                     ~~~~~~~~^~~~~~~~~~~
+../src/sat/inc_activity.cpp:26:29: error: no matching function for call to ‘min(unsigned int&, int)’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.cpp:21:
+/usr/include/c++/11/bits/stl_algobase.h:230:5: note: candidate: ‘template<class _Tp> constexpr const _Tp& std::min(const _Tp&, const _Tp&)’
+  230 |     min(const _Tp& __a, const _Tp& __b)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:230:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:26:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/bits/specfun.h:45,
+                 from /usr/include/c++/11/cmath:1935,
+                 from ../src/sat/sat_solver.cpp:21:
+/usr/include/c++/11/bits/stl_algobase.h:278:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr const _Tp& std::min(const _Tp&, const _Tp&, _Compare)’
+  278 |     min(const _Tp& __a, const _Tp& __b, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algobase.h:278:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:26:29: note:   deduced conflicting types for parameter ‘const _Tp’ (‘unsigned int’ and ‘int’)
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/max_cliques.h:22,
+                 from ../src/sat/sat_solver.cpp:27:
+/usr/include/c++/11/bits/stl_algo.h:3449:5: note: candidate: ‘template<class _Tp> constexpr _Tp std::min(std::initializer_list<_Tp>)’
+ 3449 |     min(initializer_list<_Tp> __l)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3449:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:26:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+In file included from /usr/include/c++/11/algorithm:62,
+                 from ../src/util/vector.h:29,
+                 from ../src/util/max_cliques.h:22,
+                 from ../src/sat/sat_solver.cpp:27:
+/usr/include/c++/11/bits/stl_algo.h:3455:5: note: candidate: ‘template<class _Tp, class _Compare> constexpr _Tp std::min(std::initializer_list<_Tp>, _Compare)’
+ 3455 |     min(initializer_list<_Tp> __l, _Compare __comp)
+      |     ^~~
+/usr/include/c++/11/bits/stl_algo.h:3455:5: note:   template argument deduction/substitution failed:
+In file included from ../src/sat/sat_solver.cpp:29:
+../src/sat/inc_activity.cpp:26:29: note:   mismatched types ‘std::initializer_list<_Tp>’ and ‘unsigned int’
+   26 |             decay = std::min(decay, 99); // Encourage non-queue variables to join
+      |                     ~~~~~~~~^~~~~~~~~~~
+make: *** [Makefile:1225: sat/inc_activity.o] Error 1
+make: *** Waiting for unfinished jobs....
+make: *** [Makefile:1211: sat/sat_solver.o] Error 1
+Error: make command failed. Exiting script.
+
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned prev_act = m_activity[v];
+    bool is_in_queue = m_case_split_queue.contains(v);
+    
+    // Dynamic decay based on activity level and queue membership
+    unsigned decay;
+    if (prev_act > (1 << 22)) {
+        decay = 80; // Very high activity: aggressive decay
+    } else if (prev_act > (1 << 20)) {
+        decay = 90; // High activity: moderate decay
+    } else if (prev_act > (1 << 18)) {
+        decay = 93; // Medium-high activity: slight decay
+    } else if (prev_act > (1 << 16)) {
+        decay = 96; // Medium activity: minimal decay
+    } else {
+        decay = 99; // Low activity: no decay
+    }
+    
+    // Adjust decay based on queue membership to balance priorities
+    if (is_in_queue) {
+        decay = std::max(decay, 85); // Prevent over-prioritization of queue members
+    } else {
+        decay = std::min(decay, 99); // Encourage non-queue variables to join
+    }
+    
+    // Calculate new activity with dynamic decay and adaptive increment
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+    
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Determine dynamic threshold for queue update based on activity context
+    unsigned threshold;
+    if (prev_act > (1 << 20)) {
+        threshold = prev_act * 5 / 100; // High activity variables need larger increase
+    } else if (prev_act > (1 << 15)) {
+        threshold = prev_act * 7 / 100; // Medium activity variables
+    } else {
+        threshold = prev_act * 10 / 100; // Low activity variables
+    }
+    
+    // Check if the activity increased significantly to update the queue
+    if (act > threshold) {
+        if (is_in_queue) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------------------------------------------------
+Score        : None
+Sample time  : 23.710198044776917
+Evaluate time: 2.674215078353882
+Sample orders: 355
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment based on variable's current activity
+    unsigned ratio = (old_act * 2) / m_activity_inc;
+    if (ratio < 1) {
+        increment = m_activity_inc * 3;
+    } else if (ratio < 2) {
+        increment = m_activity_inc * 2;
+    } else if (ratio < 3) {
+        increment = (3 * m_activity_inc) / 2;
+    } else if (ratio > 4) {
+        increment = m_activity_inc / 2;
+    } else {
+        increment = m_activity_inc;
+    }
+
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Queue update condition based on activity change magnitude
+    if (act - old_act > m_activity_inc / 2) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment based on variable's current activity
+    if (old_act < m_activity_inc / 4) {
+        increment = m_activity_inc * 3; // Triple increment for very underactive variables
+    } else if (old_act < m_activity_inc / 2) {
+        increment = m_activity_inc * 2; // Double increment for underactive variables
+    } else if (old_act < m_activity_inc * 1.5) {
+        increment = m_activity_inc * 1.5; // Increment for moderately underactive variables
+    } else if (old_act > m_activity_inc * 2) {
+        increment = m_activity_inc / 2; // Halve increment for highly active variables
+    } else {
+        increment = m_activity_inc;
+    }
+
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Queue update condition based on activity change magnitude
+    if (act - old_act > m_activity_inc / 2) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment based on variable's current activity
+    unsigned ratio = (old_act * 2) / m_activity_inc;
+    if (ratio < 1) {
+        increment = m_activity_inc * 3;
+    } else if (ratio < 2) {
+        increment = m_activity_inc * 2;
+    } else if (ratio < 3) {
+        increment = (3 * m_activity_inc) / 2;
+    } else if (ratio > 4) {
+        increment = m_activity_inc / 2;
+    } else {
+        increment = m_activity_inc;
+    }
+
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Queue update condition based on activity change magnitude
+    if (act - old_act > m_activity_inc / 2) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment based on variable's current activity
+    unsigned ratio = (old_act * 2) / m_activity_inc;
+    if (ratio < 1) {
+        increment = m_activity_inc * 3;
+    } else if (ratio < 2) {
+        increment = m_activity_inc * 2;
+    } else if (ratio < 3) {
+        increment = (3 * m_activity_inc) / 2;
+    } else if (ratio > 4) {
+        increment = m_activity_inc / 2;
+    } else {
+        increment = m_activity_inc;
+    }
+
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Queue update condition based on activity change magnitude
+    if (act - old_act > m_activity_inc / 2) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 26.158451676368713
+Evaluate time: 10.660563230514526
+Sample orders: 356
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned initial_act = prev_act + m_activity_inc;
+
+    // Adaptive decay based on initial activity to prevent runaway growth
+    unsigned decay = 100;
+    if (initial_act > (1 << 24)) {
+        decay = 100 - (initial_act / (1 << 24)) * 20; // Aggressive decay for extreme values
+    } else if (initial_act > (1 << 20)) {
+        decay = 100 - (initial_act / (1 << 20)) * 15; // Moderate decay for high activity
+    } else if (initial_act > (1 << 16)) {
+        decay = 100 - (initial_act / (1 << 16)) * 10; // Mild decay for moderate activity
+    }
+
+    unsigned act = (initial_act * decay) / 100;
+
+    // Dynamic rescaling threshold based on current activity magnitude
+    if (act > (1 << 24) - (act >> 8)) { // Prevent overflow while allowing growth
+        rescale_activity();
+    }
+
+    // Dynamic queue update threshold based on decay-adjusted baseline
+    unsigned threshold = prev_act * (1 + (decay / 100)); // Expected activity after decay
+    if (act > threshold) {
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned initial_act = prev_act + m_activity_inc;
+
+    // Dynamic decay based on previous activity and initial activity
+    unsigned decay = 100;
+    if (prev_act > (1 << 20)) {
+        decay = 100 - (prev_act / (1 << 20)) * 10; // Aggressive decay for high activity
+    } else if (prev_act > (1 << 16)) {
+        decay = 100 - (prev_act / (1 << 16)) * 5;
+    }
+    if (initial_act > (1 << 22)) {
+        decay = 100 - (initial_act / (1 << 22)) * 15; // Even more aggressive decay for extremely high initial activity
+    }
+
+    unsigned act = (initial_act * decay) / 100;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 22) + (act >> 8)) { // Dynamic threshold based on act's magnitude
+        rescale_activity();
+    }
+
+    // Check for significant increase to update priority queue
+    // Use a dynamic threshold based on previous activity and current activity
+    unsigned threshold = prev_act * 12 / 10; // Higher threshold for more sensitive updates
+    if (act > threshold) {
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned initial_act = prev_act + m_activity_inc;
+
+    // Adaptive decay based on initial activity to prevent runaway growth
+    unsigned decay = 100;
+    if (initial_act > (1 << 24)) {
+        decay = 100 - (initial_act / (1 << 24)) * 20; // Aggressive decay for extreme values
+    } else if (initial_act > (1 << 20)) {
+        decay = 100 - (initial_act / (1 << 20)) * 15; // Moderate decay for high activity
+    } else if (initial_act > (1 << 16)) {
+        decay = 100 - (initial_act / (1 << 16)) * 10; // Mild decay for moderate activity
+    }
+
+    unsigned act = (initial_act * decay) / 100;
+
+    // Dynamic rescaling threshold based on current activity magnitude
+    if (act > (1 << 24) - (act >> 8)) { // Prevent overflow while allowing growth
+        rescale_activity();
+    }
+
+    // Dynamic queue update threshold based on decay-adjusted baseline
+    unsigned threshold = prev_act * (1 + (decay / 100)); // Expected activity after decay
+    if (act > threshold) {
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned prev_act = m_activity[v];
+    unsigned initial_act = prev_act + m_activity_inc;
+
+    // Adaptive decay based on initial activity to prevent runaway growth
+    unsigned decay = 100;
+    if (initial_act > (1 << 24)) {
+        decay = 100 - (initial_act / (1 << 24)) * 20; // Aggressive decay for extreme values
+    } else if (initial_act > (1 << 20)) {
+        decay = 100 - (initial_act / (1 << 20)) * 15; // Moderate decay for high activity
+    } else if (initial_act > (1 << 16)) {
+        decay = 100 - (initial_act / (1 << 16)) * 10; // Mild decay for moderate activity
+    }
+
+    unsigned act = (initial_act * decay) / 100;
+
+    // Dynamic rescaling threshold based on current activity magnitude
+    if (act > (1 << 24) - (act >> 8)) { // Prevent overflow while allowing growth
+        rescale_activity();
+    }
+
+    // Dynamic queue update threshold based on decay-adjusted baseline
+    unsigned threshold = prev_act * (1 + (decay / 100)); // Expected activity after decay
+    if (act > threshold) {
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 18.00715345144272
+Evaluate time: 14.020732879638672
+Sample orders: 357
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned prev_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Post-rescale adjustment to ensure queue integrity
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+
+    // Dynamic priority adjustment with multi-tiered repositioning
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        // Base repositioning due to activity increase
+        m_case_split_queue.activity_increased_eh(v);
+
+        // Tiered repositioning based on relative activity growth
+        if (prev_act < 5 * m_activity_inc) { // act > prev_act * 1.2
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Threshold-based repositioning for high-impact variables
+        if (act > (1 << 20)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Additional check for activity stability to prevent over-prioritization
+        if (m_activity_inc > (1 << 16)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned prev_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Post-rescale adjustment to ensure queue integrity
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+
+    // Dynamic priority adjustment with multi-tiered repositioning
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        // Base repositioning due to activity increase
+        m_case_split_queue.activity_increased_eh(v);
+
+        // Tiered repositioning based on relative activity growth
+        if ((act * 5) > (prev_act * 6)) { // act > prev_act * 1.2
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Threshold-based repositioning for high-impact variables
+        if (act > (1 << 20)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Additional check for activity stability to prevent over-prioritization
+        if ((act - prev_act) > (1 << 16)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned prev_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Post-rescale adjustment to ensure queue integrity
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+
+    // Dynamic priority adjustment with multi-tiered repositioning
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        // Base repositioning due to activity increase
+        m_case_split_queue.activity_increased_eh(v);
+
+        // Tiered repositioning based on relative activity growth
+        if (prev_act < 5 * m_activity_inc) { // act > prev_act * 1.2
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Threshold-based repositioning for high-impact variables
+        if (act > (1 << 20)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Additional check for activity stability to prevent over-prioritization
+        if (m_activity_inc > (1 << 16)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned prev_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Post-rescale adjustment to ensure queue integrity
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+
+    // Dynamic priority adjustment with multi-tiered repositioning
+    bool in_queue = m_case_split_queue.contains(v);
+    if (in_queue) {
+        // Base repositioning due to activity increase
+        m_case_split_queue.activity_increased_eh(v);
+
+        // Tiered repositioning based on relative activity growth
+        if (prev_act < 5 * m_activity_inc) { // act > prev_act * 1.2
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Threshold-based repositioning for high-impact variables
+        if (act > (1 << 20)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+
+        // Additional check for activity stability to prevent over-prioritization
+        if (m_activity_inc > (1 << 16)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 18.630035758018494
+Evaluate time: 13.768704652786255
+Sample orders: 358
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc + (act >> 4); // Aggressive increment based on current activity
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update priority queue with adaptive threshold based on previous activity
+    if (act - old_act > (old_act >> 8)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc + (act >> 8); // Dynamic increment based on current activity
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update priority queue with adaptive threshold based on activity
+    if (act - old_act > (act >> 8)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc + (act >> 4); // Aggressive increment based on current activity
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update priority queue with adaptive threshold based on previous activity
+    if (act - old_act > (old_act >> 8)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc + (act >> 4); // Aggressive increment based on current activity
+    act += increment;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Update priority queue with adaptive threshold based on previous activity
+    if (act - old_act > (old_act >> 8)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 19.989348649978638
+Evaluate time: 11.128182172775269
+Sample orders: 359
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Reduce increment more conservatively
+        m_activity_inc = static_cast<unsigned>(m_activity_inc * 0.9f);
+    }
+
+    // Dynamic threshold based on current activity (act) instead of old_act
+    unsigned threshold = act / 10;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check for underactive variables with a dynamic threshold
+    if (act < (1 << 24) / 10 || act < old_act * 0.5) {
+        // Trigger event to give more attention
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Reduce increment to prevent future overflows
+        m_activity_inc = m_activity_inc / 2;
+    }
+
+    // Dynamic threshold based on previous activity (old_act)
+    unsigned threshold = old_act / 10;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Additional check for underactive variables (below 10% of max)
+    if (act < (1 << 24) / 10) {
+        // Trigger event to give more attention
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Reduce increment more conservatively
+        m_activity_inc = static_cast<unsigned>(m_activity_inc * 0.9f);
+    }
+
+    // Dynamic threshold based on current activity (act) instead of old_act
+    unsigned threshold = act / 10;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check for underactive variables with a dynamic threshold
+    if (act < (1 << 24) / 10 || act < old_act * 0.5) {
+        // Trigger event to give more attention
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Reduce increment more conservatively
+        m_activity_inc = static_cast<unsigned>(m_activity_inc * 0.9f);
+    }
+
+    // Dynamic threshold based on current activity (act) instead of old_act
+    unsigned threshold = act / 10;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check for underactive variables with a dynamic threshold
+    if (act < (1 << 24) / 10 || act < old_act * 0.5) {
+        // Trigger event to give more attention
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 17.317150712013245
+Evaluate time: 10.913183450698853
+Sample orders: 360
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment based on current activity level
+    if (act > (1 << 24) * 3 / 4) {
+        increment = m_activity_inc / 2; // Aggressive reduction for high-activity variables
+    } else if (act > (1 << 24) * 2 / 3) {
+        increment = m_activity_inc * 3 / 4; // Moderate reduction for mid-activity variables
+    } else if (act > (1 << 24) * 1 / 2) {
+        increment = m_activity_inc * 2 / 3; // Slight reduction for lower activity
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Prevent overflow and maintain numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Sensitive queue update based on relative activity change
+    if ((act - prev_act) > (prev_act >> 2)) { // 25% of previous activity
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment based on current activity level
+    if (act > (1 << 24) * 3 / 4) {
+        increment = m_activity_inc / 2; // Aggressive reduction for high-activity variables
+    } else if (act > (1 << 24) * 1 / 2) {
+        increment = m_activity_inc * 3 / 4; // Moderate reduction for mid-activity variables
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Prevent overflow and maintain numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Sensitive queue update based on relative activity change
+    if ((act - prev_act) > (prev_act >> 2)) { // 25% of previous activity
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment based on current activity level
+    if (act > (1 << 24) * 3 / 4) {
+        increment = m_activity_inc / 2; // Aggressive reduction for high-activity variables
+    } else if (act > (1 << 24) * 2 / 3) {
+        increment = m_activity_inc * 3 / 4; // Moderate reduction for mid-activity variables
+    } else if (act > (1 << 24) * 1 / 2) {
+        increment = m_activity_inc * 2 / 3; // Slight reduction for lower activity
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Prevent overflow and maintain numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Sensitive queue update based on relative activity change
+    if ((act - prev_act) > (prev_act >> 2)) { // 25% of previous activity
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment based on current activity level
+    if (act > (1 << 24) * 3 / 4) {
+        increment = m_activity_inc / 2; // Aggressive reduction for high-activity variables
+    } else if (act > (1 << 24) * 2 / 3) {
+        increment = m_activity_inc * 3 / 4; // Moderate reduction for mid-activity variables
+    } else if (act > (1 << 24) * 1 / 2) {
+        increment = m_activity_inc * 2 / 3; // Slight reduction for lower activity
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Prevent overflow and maintain numerical stability
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Sensitive queue update based on relative activity change
+    if ((act - prev_act) > (prev_act >> 2)) { // 25% of previous activity
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 19.731899619102478
+Evaluate time: 12.981096982955933
+Sample orders: 361
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v2(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Adjust increment based on how much we exceeded
+        unsigned overflow = act - (1 << 24);
+        if (overflow > (1 << 24) * 0.5) { // if overflow is more than half of the threshold
+            m_activity_inc = m_activity_inc / 2;
+        } else {
+            m_activity_inc = m_activity_inc / 4;
+        }
+    }
+
+    // Dynamic threshold based on current activity (5% of current activity)
+    unsigned threshold = (act * 5) / 100;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check if variable is underactive (below 5% of max)
+    if (act < (1 << 24) / 20) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Additional check for significant activity spikes
+    if ((act - old_act) > (1 << 24) / 100) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Adjust increment based on how much we exceeded
+        if (act > (1 << 24) * 2) {
+            m_activity_inc = m_activity_inc / 2;
+        } else {
+            m_activity_inc = m_activity_inc / 4;
+        }
+    }
+
+    // Dynamic threshold based on current activity (5% of current activity)
+    unsigned threshold = (act * 5) / 100;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check if variable is underactive (below 5% of max)
+    if (act < (1 << 24) / 20) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v2(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Adjust increment based on how much we exceeded
+        unsigned overflow = act - (1 << 24);
+        if (overflow > (1 << 24) * 0.5) { // if overflow is more than half of the threshold
+            m_activity_inc = m_activity_inc / 2;
+        } else {
+            m_activity_inc = m_activity_inc / 4;
+        }
+    }
+
+    // Dynamic threshold based on current activity (5% of current activity)
+    unsigned threshold = (act * 5) / 100;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check if variable is underactive (below 5% of max)
+    if (act < (1 << 24) / 20) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Additional check for significant activity spikes
+    if ((act - old_act) > (1 << 24) / 100) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+        // Adjust increment based on how much we exceeded
+        unsigned overflow = act - (1 << 24);
+        if (overflow > (1 << 24) * 0.5) { // if overflow is more than half of the threshold
+            m_activity_inc = m_activity_inc / 2;
+        } else {
+            m_activity_inc = m_activity_inc / 4;
+        }
+    }
+
+    // Dynamic threshold based on current activity (5% of current activity)
+    unsigned threshold = (act * 5) / 100;
+    if (act - old_act > threshold) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Check if variable is underactive (below 5% of max)
+    if (act < (1 << 24) / 20) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Additional check for significant activity spikes
+    if ((act - old_act) > (1 << 24) / 100) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 20.99388825893402
+Evaluate time: 13.610774278640747
+Sample orders: 362
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v2(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment based on variable activity level
+    if (old_act < (1 << 16)) {
+        increment *= 2; // Boost underactive variables
+    } else if (old_act > (1 << 20)) {
+        increment /= 2; // Reduce overactive variables
+    }
+
+    act += increment;
+
+    // Adaptive overflow check with exponential scaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Context-aware priority queue update
+    if (increment > (old_act / 4)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Only update priority queue if the activity increase exceeds a threshold
+    if (act - old_act > m_activity_inc / 2) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v2(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment based on variable activity level
+    if (old_act < (1 << 16)) {
+        increment *= 2; // Boost underactive variables
+    } else if (old_act > (1 << 20)) {
+        increment /= 2; // Reduce overactive variables
+    }
+
+    act += increment;
+
+    // Adaptive overflow check with exponential scaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Context-aware priority queue update
+    if (increment > (old_act / 4)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment based on variable activity level
+    if (old_act < (1 << 16)) {
+        increment *= 2; // Boost underactive variables
+    } else if (old_act > (1 << 20)) {
+        increment /= 2; // Reduce overactive variables
+    }
+
+    act += increment;
+
+    // Adaptive overflow check with exponential scaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Context-aware priority queue update
+    if (increment > (old_act / 4)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 15.285916805267334
+Evaluate time: 10.602269411087036
+Sample orders: 363
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(unsigned v) {
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+
+    // Tiered dynamic increment adjustment based on current activity levels
+    const unsigned max_act = (1 << 24);
+    if (act < max_act / 8) {
+        increment = m_activity_inc * 2; // Boost for very low activity
+    } else if (act < (max_act * 3) / 4) {
+        increment = m_activity_inc; // Default increment
+    } else if (act < (max_act * 7) / 8) {
+        increment = m_activity_inc >> 1; // Moderate reduction
+    } else {
+        increment = m_activity_inc >> 2; // Aggressive reduction for very high activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Adaptive rescaling triggered based on proximity to maximum activity threshold
+    if (act > (max_act * 9) / 10) { // Rescale when activity reaches 90% of maximum
+        rescale_activity();
+    }
+
+    // Dual-triggered queue update with enhanced sensitivity to both relative and absolute changes
+    unsigned change = act - prev_act;
+    if (change > (prev_act * 5) / 100 || change > 200) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment with tiered scaling for activity levels
+    if (act > (1 << 24) / 2) {
+        increment = m_activity_inc >> 2; // Aggressive reduction for very high activity
+    } else if (act > (1 << 24) / 4) {
+        increment = m_activity_inc >> 1;
+    } else if (act < (1 << 24) / 8) {
+        increment = m_activity_inc * 2; // Boost for low activity to promote exploration
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Proactive rescaling to prevent overflow and maintain numerical stability
+    if (act > (1 << 24) - 1000) {
+        rescale_activity();
+    }
+    
+    // Dual-triggered queue update for sensitivity to both absolute and relative changes
+    if ((act - prev_act) > (prev_act * 3) / 100 || (act - prev_act) > 100) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(unsigned v) {
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+
+    // Tiered dynamic increment adjustment based on current activity levels
+    const unsigned max_act = (1 << 24);
+    if (act < max_act / 8) {
+        increment = m_activity_inc * 2; // Boost for very low activity
+    } else if (act < (max_act * 3) / 4) {
+        increment = m_activity_inc; // Default increment
+    } else if (act < (max_act * 7) / 8) {
+        increment = m_activity_inc >> 1; // Moderate reduction
+    } else {
+        increment = m_activity_inc >> 2; // Aggressive reduction for very high activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Adaptive rescaling triggered based on proximity to maximum activity threshold
+    if (act > (max_act * 9) / 10) { // Rescale when activity reaches 90% of maximum
+        rescale_activity();
+    }
+
+    // Dual-triggered queue update with enhanced sensitivity to both relative and absolute changes
+    unsigned change = act - prev_act;
+    if (change > (prev_act * 5) / 100 || change > 200) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+
+    // Tiered dynamic increment adjustment based on current activity levels
+    const unsigned max_act = (1 << 24);
+    if (act < max_act / 8) {
+        increment = m_activity_inc * 2; // Boost for very low activity
+    } else if (act < (max_act * 3) / 4) {
+        increment = m_activity_inc; // Default increment
+    } else if (act < (max_act * 7) / 8) {
+        increment = m_activity_inc >> 1; // Moderate reduction
+    } else {
+        increment = m_activity_inc >> 2; // Aggressive reduction for very high activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Adaptive rescaling triggered based on proximity to maximum activity threshold
+    if (act > (max_act * 9) / 10) { // Rescale when activity reaches 90% of maximum
+        rescale_activity();
+    }
+
+    // Dual-triggered queue update with enhanced sensitivity to both relative and absolute changes
+    unsigned change = act - prev_act;
+    if (change > (prev_act * 5) / 100 || change > 200) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 20.020540356636047
+Evaluate time: 13.756914138793945
+Sample orders: 364
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    // Dynamic decay based on previous activity and conflict history
+    unsigned decay = 100;
+    if (prev_act > (1 << 20)) {
+        decay = 95; // Higher decay for high activity variables
+    } else if (prev_act > (1 << 15)) {
+        decay = 97; // Medium decay
+    }
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if the activity increased significantly to update the queue
+    if (act > prev_act * 1.2) { // 20% increase threshold
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned prev_act = m_activity[v];
+    // Apply a decayed increment with a variable decay rate
+    unsigned decay = 99;
+    if (prev_act > (1 << 20)) {
+        decay = 95; // Higher decay for high activity variables to prevent dominance
+    }
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if the activity increased significantly to update the queue
+    if (act > prev_act * 1.1) { // 10% increase threshold
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v2(v) 
+{
+    unsigned prev_act = m_activity[v];
+    // Dynamic decay based on previous activity and conflict history
+    unsigned decay = 100;
+    if (prev_act > (1 << 20)) {
+        decay = 95; // Higher decay for high activity variables
+    } else if (prev_act > (1 << 15)) {
+        decay = 97; // Medium decay
+    }
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if the activity increased significantly to update the queue
+    if (act > prev_act * 1.2) { // 20% increase threshold
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned prev_act = m_activity[v];
+    // Dynamic decay based on previous activity and conflict history
+    unsigned decay = 100;
+    if (prev_act > (1 << 20)) {
+        decay = 95; // Higher decay for high activity variables
+    } else if (prev_act > (1 << 15)) {
+        decay = 97; // Medium decay
+    }
+    unsigned act = (prev_act * decay) / 100 + m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Check if the activity increased significantly to update the queue
+    if (act > prev_act * 1.2) { // 20% increase threshold
+        if (m_case_split_queue.contains(v)) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 17.739829659461975
+Evaluate time: 12.495592832565308
+Sample orders: 365
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Dynamic threshold for triggering event handler based on activity level
+    unsigned scale_factor = (act > (1 << 20)) ? 10 : 20; // Adaptive sensitivity
+    if ((act - old_act) > (act / scale_factor)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Boost low-activity variables with exponential decay and adaptive thresholds
+    if (act < (1 << 20)) {
+        act += m_activity_inc / 2; // Mild boost for low-activity variables
+    } else if (act < (1 << 18)) {
+        act += m_activity_inc * 2; // Moderate boost for near-threshold variables
+    }
+
+    // Aggressive boost for variables still below critical threshold post-rescale
+    if (act < (1 << 16)) {
+        act += m_activity_inc * 3; // Strong encouragement for exploration
+    }
+
+    // Optional: Introduce decay for infrequently used variables with exponential scaling
+    if (act > (1 << 14)) {
+        act -= m_activity_inc / 4; // Subtle decay for high-activity variables
+    }
+
+    // Enhanced decay for variables with sustained high activity to prevent dominance
+    if (act > (1 << 16)) {
+        act -= m_activity_inc / 2; // More aggressive decay for very high activity
+    }
+
+    // Additional decay for variables that have been excessively active
+    if (act > (1 << 18)) {
+        act -= m_activity_inc * 2; // Prevent overemphasis on dominant variables
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Dynamic threshold for triggering event handler based on activity level
+    unsigned scale_factor = (act > (1 << 20)) ? 10 : 20; // Adaptive sensitivity
+    if ((act - old_act) > (act / scale_factor)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Boost low-activity variables with exponential decay and adaptive thresholds
+    if (act < (1 << 20)) {
+        act += m_activity_inc / 2; // Mild boost for low-activity variables
+    } else if (act < (1 << 18)) {
+        act += m_activity_inc * 2; // Moderate boost for near-threshold variables
+    }
+
+    // Aggressive boost for variables still below critical threshold post-rescale
+    if (act < (1 << 16)) {
+        act += m_activity_inc * 3; // Strong encouragement for exploration
+    }
+
+    // Optional: Introduce decay for infrequently used variables with exponential scaling
+    if (act > (1 << 14)) {
+        act -= m_activity_inc / 4; // Subtle decay for high-activity variables
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Dynamic threshold for triggering event handler based on activity level
+    unsigned scale_factor = (act > (1 << 20)) ? 10 : 20; // Adaptive sensitivity
+    if ((act - old_act) > (act / scale_factor)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Boost low-activity variables with exponential decay and adaptive thresholds
+    if (act < (1 << 20)) {
+        act += m_activity_inc / 2; // Mild boost for low-activity variables
+    } else if (act < (1 << 18)) {
+        act += m_activity_inc * 2; // Moderate boost for near-threshold variables
+    }
+
+    // Aggressive boost for variables still below critical threshold post-rescale
+    if (act < (1 << 16)) {
+        act += m_activity_inc * 3; // Strong encouragement for exploration
+    }
+
+    // Optional: Introduce decay for infrequently used variables with exponential scaling
+    if (act > (1 << 14)) {
+        act -= m_activity_inc / 4; // Subtle decay for high-activity variables
+    }
+
+    // Enhanced decay for variables with sustained high activity to prevent dominance
+    if (act > (1 << 16)) {
+        act -= m_activity_inc / 2; // More aggressive decay for very high activity
+    }
+
+    // Additional decay for variables that have been excessively active
+    if (act > (1 << 18)) {
+        act -= m_activity_inc * 2; // Prevent overemphasis on dominant variables
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    act += m_activity_inc;
+
+    // Check for overflow and rescale if necessary
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+
+    // Dynamic threshold for triggering event handler based on activity level
+    unsigned scale_factor = (act > (1 << 20)) ? 10 : 20; // Adaptive sensitivity
+    if ((act - old_act) > (act / scale_factor)) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+
+    // Boost low-activity variables with exponential decay and adaptive thresholds
+    if (act < (1 << 20)) {
+        act += m_activity_inc / 2; // Mild boost for low-activity variables
+    } else if (act < (1 << 18)) {
+        act += m_activity_inc * 2; // Moderate boost for near-threshold variables
+    }
+
+    // Aggressive boost for variables still below critical threshold post-rescale
+    if (act < (1 << 16)) {
+        act += m_activity_inc * 3; // Strong encouragement for exploration
+    }
+
+    // Optional: Introduce decay for infrequently used variables with exponential scaling
+    if (act > (1 << 14)) {
+        act -= m_activity_inc / 4; // Subtle decay for high-activity variables
+    }
+
+    // Enhanced decay for variables with sustained high activity to prevent dominance
+    if (act > (1 << 16)) {
+        act -= m_activity_inc / 2; // More aggressive decay for very high activity
+    }
+
+    // Additional decay for variables that have been excessively active
+    if (act > (1 << 18)) {
+        act -= m_activity_inc * 2; // Prevent overemphasis on dominant variables
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 27.128707945346832
+Evaluate time: 11.813745737075806
+Sample orders: 366
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    
+    // Tier-based activity update with adaptive increment
+    if (old_act < (1 << 16)) {
+        // Very low activity: aggressive increment for exploration
+        act = ((old_act * 95) / 100) + (m_activity_inc << 2);
+    } else if (old_act < (1 << 18)) {
+        // Low activity: moderate increment with slight decay
+        act = ((old_act * 97) / 100) + (m_activity_inc << 1);
+    } else if (old_act < (1 << 20)) {
+        // Moderate activity: standard increment with controlled decay
+        act = ((old_act * 99) / 100) + (m_activity_inc << 1);
+    } else {
+        // High activity: decayed increment to prevent dominance
+        act = ((old_act * 98) / 100) + m_activity_inc;
+    }
+    
+    // Dynamic overflow detection with adaptive rescaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Tier-sensitive queue update with varying sensitivity thresholds
+    if (m_case_split_queue.contains(v)) {
+        unsigned delta = act - old_act;
+        // Combined sensitivity threshold based on activity tier
+        unsigned sensitivity = (old_act >> 4) + (delta >> 3);
+        if (delta > sensitivity) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    
+    // Tier-based activity update with adaptive increment
+    if (old_act < (1 << 16)) {
+        // Very low activity: aggressive increment for exploration
+        act = (old_act * 95) / 100 + m_activity_inc * 4;
+    } else if (old_act < (1 << 18)) {
+        // Low activity: moderate increment with slight decay
+        act = (old_act * 97) / 100 + m_activity_inc * 3;
+    } else if (old_act < (1 << 20)) {
+        // Moderate activity: standard increment with controlled decay
+        act = (old_act * 99) / 100 + m_activity_inc * 2;
+    } else {
+        // High activity: decayed increment to prevent dominance
+        act = (old_act * 98) / 100 + m_activity_inc;
+    }
+    
+    // Dynamic overflow detection with adaptive rescaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Tier-sensitive queue update with varying sensitivity thresholds
+    if (m_case_split_queue.contains(v)) {
+        unsigned delta = act - old_act;
+        if (old_act < (1 << 16)) {
+            // High sensitivity for low-tier variables
+            if (delta > (old_act >> 7)) {
+                m_case_split_queue.activity_increased_eh(v);
+            }
+        } else if (old_act < (1 << 18)) {
+            // Balanced sensitivity for mid-tier variables
+            if (delta > (old_act >> 6)) {
+                m_case_split_queue.activity_increased_eh(v);
+            }
+        } else if (old_act < (1 << 20)) {
+            // Reduced sensitivity for high-tier variables
+            if (delta > (old_act >> 5)) {
+                m_case_split_queue.activity_increased_eh(v);
+            }
+        } else {
+            // Minimal sensitivity for top-tier variables
+            if (delta > (old_act >> 4)) {
+                m_case_split_queue.activity_increased_eh(v);
+            }
+        }
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    
+    // Tier-based activity update with adaptive increment
+    if (old_act < (1 << 16)) {
+        // Very low activity: aggressive increment for exploration
+        act = ((old_act * 95) / 100) + (m_activity_inc << 2);
+    } else if (old_act < (1 << 18)) {
+        // Low activity: moderate increment with slight decay
+        act = ((old_act * 97) / 100) + (m_activity_inc << 1);
+    } else if (old_act < (1 << 20)) {
+        // Moderate activity: standard increment with controlled decay
+        act = ((old_act * 99) / 100) + (m_activity_inc << 1);
+    } else {
+        // High activity: decayed increment to prevent dominance
+        act = ((old_act * 98) / 100) + m_activity_inc;
+    }
+    
+    // Dynamic overflow detection with adaptive rescaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Tier-sensitive queue update with varying sensitivity thresholds
+    if (m_case_split_queue.contains(v)) {
+        unsigned delta = act - old_act;
+        // Combined sensitivity threshold based on activity tier
+        unsigned sensitivity = (old_act >> 4) + (delta >> 3);
+        if (delta > sensitivity) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned old_act = act;
+    
+    // Tier-based activity update with adaptive increment
+    if (old_act < (1 << 16)) {
+        // Very low activity: aggressive increment for exploration
+        act = ((old_act * 95) / 100) + (m_activity_inc << 2);
+    } else if (old_act < (1 << 18)) {
+        // Low activity: moderate increment with slight decay
+        act = ((old_act * 97) / 100) + (m_activity_inc << 1);
+    } else if (old_act < (1 << 20)) {
+        // Moderate activity: standard increment with controlled decay
+        act = ((old_act * 99) / 100) + (m_activity_inc << 1);
+    } else {
+        // High activity: decayed increment to prevent dominance
+        act = ((old_act * 98) / 100) + m_activity_inc;
+    }
+    
+    // Dynamic overflow detection with adaptive rescaling
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Tier-sensitive queue update with varying sensitivity thresholds
+    if (m_case_split_queue.contains(v)) {
+        unsigned delta = act - old_act;
+        // Combined sensitivity threshold based on activity tier
+        unsigned sensitivity = (old_act >> 4) + (delta >> 3);
+        if (delta > sensitivity) {
+            m_case_split_queue.activity_increased_eh(v);
+        }
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 34.566455602645874
+Evaluate time: 12.130653381347656
+Sample orders: 367
+======================================================
+
+
+INFO:httpx:HTTP Request: POST https://api.pandalla.ai/v1/chat/completions "HTTP/1.1 200 OK"
+Completion result: void solver::inc_activity_v1(v) {
+    unsigned &act = m_activity[v];
+    unsigned threshold = (1 << 24);
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment using ratio-based threshold mapping
+    unsigned ratio = (act * 4) / threshold;
+    if (ratio > 3) {
+        increment = m_activity_inc >> 2; // Reduce increment for high activity
+    } else if (ratio > 2) {
+        increment = m_activity_inc >> 1; // Moderate reduction for medium activity
+    } else if (ratio > 1) {
+        increment = m_activity_inc; // No reduction for low activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Check for overflow and rescale if needed
+    if (act > threshold) {
+        rescale_activity();
+    }
+
+    // Trigger queue update based on relative change in activity for sensitivity
+    if (100 * (act - prev_act) > 10 * prev_act) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------old------------
+In the context of SAT solvers that use the VSIDS heuristic, 
+you are tasked with developing an optimized version of the inc_activity function, 
+named inc_activity_v*. This function is integral to a SAT solver's implementation, 
+designed to determine whether a restart of the SAT solver is necessary based on dynamic conditions and performance metrics.
+The new version should be more efficient and capable of helping the SAT solver escape from local optima.
+Requirements:
+   Function Name: inc_activity_v*
+   Language: C++
+   Dependencies: Avoid using undefined functions, variables, or external libraries.
+   Member Variables and Functions: Use only those that have been explicitly mentioned or are evident from the provided context.
+   Complexity: Incorporate multiple conditional logics and loops as necessary to enhance efficiency and decision-making capability.
+   Behavioral Guarantees: Ensure no syntax errors or undefined behaviors are introduced. The function should significantly differ from and advance beyond the prior versions.
+Existing Function for Reference:
+   Function: inc_activity
+   Arguments:
+       v: A type bool_var that specifies the variable index within the SAT solver.
+   Behavior:
+       The function begins by increasing the activity of the specified variable (v) by adding a fixed increment (m_activity_inc). This increment reflects the variable's significance based on recent solver activities.
+       It checks if the updated activity value exceeds a preset threshold (1 << 24) to prevent integer overflow. If this threshold is exceeded:
+           The function executes rescale_activity(), which iterates through all variables, scaling down their activity values to ensure numerical stability within the system. This activity scaling is crucial in maintaining proper operational balance and preventing runaway growth in activity values.
+           This rescaling makes certain that the increment value (m_activity_inc) remains proportionate, thereby curbing excessive accumulation in future updates.
+           After updating the activity, the function checks if the variable v is currently managed within a priority queue (m_case_split_queue), which is utilized for maintaining variable priorities based on activities.
+           If the variable is in the queue, it triggers an event handler (activity_increased_eh) to update its position, ensuring that the queue properties (such as order and integrity) are properly maintained.
+       The function's approach permits the SAT solver to dynamically prioritize variables that are increasingly relevant to recent conflicts or conditions, thereby improving the efficiency of the solving process.
+       By attentively managing the activity increments and queue updates, the function averts numerical instabilities and sustains both the efficiency and effectiveness of the solver's operations.             Task:
+   Create the optimized inc_activity_v* function based on the guidelines above. 
+   Ensure that no new member variables or functions are introduced beyond those already mentioned. 
+   The code should adhere strictly to C standards without referencing undefined functions, variables, or external libraries.
+
+#include "sat/sat_solver.h"
+using namespace sat;
+
+void solver::inc_activity_v0() 
+{
+    unsigned &act = m_activity[v];
+    unsigned increment = m_activity_inc;
+    
+    // Dynamic increment adjustment based on current activity levels
+    if (act > ((1 << 24) * 3) / 4) {
+        increment = m_activity_inc >> 2; // Reduce increment for high activity
+    } else if (act > ((1 << 24) * 1) / 2) {
+        increment = m_activity_inc >> 1;
+    } else if (act > ((1 << 24) * 1) / 4) {
+        increment = m_activity_inc;
+    }
+    
+    unsigned prev_act = act;
+    act += increment;
+    
+    // Check for overflow and rescale if needed
+    if (act > (1 << 24)) {
+        rescale_activity();
+    }
+    
+    // Trigger queue update based on relative change in activity for sensitivity
+    if ((act - prev_act) > (prev_act * 10) / 100) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+
+
+void solver::inc_activity_v1(v) 
+/* Improved version of `solver::inc_activity_v0`. */
+
+
+
+Do not include exceptional interruptions.
+Please give the optimized code at the begining of your respond with no specification ahead.
+------------new------------
+void solver::inc_activity_v1(v) {
+    unsigned &act = m_activity[v];
+    unsigned threshold = (1 << 24);
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment using ratio-based threshold mapping
+    unsigned ratio = (act * 4) / threshold;
+    if (ratio > 3) {
+        increment = m_activity_inc >> 2; // Reduce increment for high activity
+    } else if (ratio > 2) {
+        increment = m_activity_inc >> 1; // Moderate reduction for medium activity
+    } else if (ratio > 1) {
+        increment = m_activity_inc; // No reduction for low activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Check for overflow and rescale if needed
+    if (act > threshold) {
+        rescale_activity();
+    }
+
+    // Trigger queue update based on relative change in activity for sensitivity
+    if (100 * (act - prev_act) > 10 * prev_act) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+par2: -0.0
+successcnt: 0
+{100: 0, 300: 0, 500: 0, 700: 0, 1000: 0}
+score_list_score: 
+Score sum: 0, All score sum: 0
+cal:  False
+result:  0
+================= Evaluated Function =================
+void solver::inc_activity(v) 
+{
+    unsigned &act = m_activity[v];
+    unsigned threshold = (1 << 24);
+    unsigned increment = m_activity_inc;
+
+    // Dynamic increment adjustment using ratio-based threshold mapping
+    unsigned ratio = (act * 4) / threshold;
+    if (ratio > 3) {
+        increment = m_activity_inc >> 2; // Reduce increment for high activity
+    } else if (ratio > 2) {
+        increment = m_activity_inc >> 1; // Moderate reduction for medium activity
+    } else if (ratio > 1) {
+        increment = m_activity_inc; // No reduction for low activity
+    }
+
+    unsigned prev_act = act;
+    act += increment;
+
+    // Check for overflow and rescale if needed
+    if (act > threshold) {
+        rescale_activity();
+    }
+
+    // Trigger queue update based on relative change in activity for sensitivity
+    if (100 * (act - prev_act) > 10 * prev_act) {
+        m_case_split_queue.activity_increased_eh(v);
+    }
+}
+------------------------------------------------------
+Score        : 0.0
+Sample time  : 28.027960300445557
+Evaluate time: 11.452506065368652
+Sample orders: 368
+======================================================

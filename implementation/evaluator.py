@@ -278,17 +278,6 @@ class Evaluator:
         self._sandbox = sandbox_class()
     def extract_exact_body(self, code,current_index):
         import re
-        # 查找函数开始的位置
-        # pattern_starts = [
-        # #     # r"bool Internal::restarting\(.*?\)\s*{",
-        # #     # r"void Internal::bump_variable_score\(.*?\)\s*{",
-        # #     # r"int Formula::tiebreaking_heuristic\(.*?\)\s*{",
-        # #     # r"void Solver::bump_var\(.*?\)\s*{",
-        # #     # r"void kissat_bump_score_increment\(.*?\)\s*{",
-        #     r"bool kissat_restarting\(.*?\)\s*{",
-        # #     r"void solver::inc_activity\(.*?\)\s*{",
-
-        #     ]
         pattern_starts = conf['pattern_starts']
 
         pattern_start=pattern_starts[current_index]
@@ -329,34 +318,21 @@ class Evaluator:
     def update_exact_function_body(self, new_body_code,current_index):
         import re
         # file_paths = [
-        # #     # '/home/ubuntu/Fun_SAT/implementation/cadical/src/restarting.cpp',
-        # #     # '/home/ubuntu/Fun_SAT/implementation/cadical/src/bump_var.cpp',
-        # #     # '/home/ubuntu/Fun_SAT/implementation/SBVA/tiebreaking_heuristic.cpp'
-        # #     # '/home/ubuntu/Fun_SAT/implementation/EasySAT-main/bump_var.cpp',
-        # #     # '/home/ubuntu/Fun_SAT/implementation/kissat/src/kissat_bump_score_increment.c',
-        #     '/home/ubuntu/Fun_SAT/implementation/kissat/src/kissat_restarting.c',
-        # #     '/home/ubuntu/z3/src/sat/inc_activity.cpp',
-        #     ]
+        #     '/home/whl/SolSearch/implementation/cadical/src/restarting.cpp',
+        #     '/home/whl/SolSearch/implementation/cadical/src/bump_var.cpp',
+        #     '/home/whl/SolSearch/implementation/SBVA/tiebreaking_heuristic.cpp'
+        #     '/home/whl/SolSearch/implementation/EasySAT-main/bump_var.cpp',
+        #     '/home/whl/SolSearch/implementation/kissat/src/kissat_bump_score_increment.c',
+        #     '/home/whl/SolSearch/implementation/kissat/src/kissat_restarting.c',
+        #     '/home/whl/SolSearch/implementation/z3/src/sat/inc_activity.cpp',
+        # ]
         file_paths = conf['file_paths']
 
         file_path=file_paths[current_index]
         with open(file_path, 'r') as file:
             content = file.read()
 
-        # 正则表达式匹配priority函数的定义及其函数体
-        # 注意：此处假设函数体由花括号包围，并考虑到C++中可能的注释和空白字符
-        # patterns = [
-        # #     # r"(bool Internal::restarting\(.*?\)\s*{)([\s\S]*?)(^\})",
-        # #     # r"(void Internal::bump_variable_score\(.*?\)\s*{)([\s\S]*?)(^\})"
-        # #     # r"(int Formula::tiebreaking_heuristic\(.*?\)\s*{)([\s\S]*?)(^\})",
-        # #     # r"(void Solver::bump_var\(.*?\)\s*{)([\s\S]*?)(^\})",
-        # #     # r"(void kissat_bump_score_increment\(.*?\)\s*{)([\s\S]*?)(^\})",
-        #     r"(bool kissat_restarting\(.*?\)\s*{)([\s\S]*?)(^\})",
-        # #     r"(void solver::inc_activity\(.*?\)\s*{)([\s\S]*?)(^\})",
-        #     ]
         patterns = conf['patterns']
-        # print('patterns:',patterns)
-        # print('patterns1:',patterns1)
         pattern=patterns[current_index]
 
         # 构建新的函数体，确保新代码的正确缩进
@@ -366,19 +342,6 @@ class Evaluator:
         # 将更新后的内容写回文件
         with open(file_path, 'w') as file:
             file.write(updated_content)
-
-        # # 保存所有文件的内容
-        # all_files_content = {}
-
-        # for path in file_paths:
-        #     with open(path, 'r') as file:
-        #         content = file.read()
-        #         all_files_content[path] = content
-
-        # # 输出所有文件的内容
-        # for path, content in all_files_content.items():
-        #     print(f"Content of {path}:")
-        #     print(content)
 
 
     def analyse(
@@ -460,3 +423,4 @@ class Evaluator:
                 profiler.register_function(new_function)
 
         return count_list
+

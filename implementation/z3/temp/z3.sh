@@ -5,18 +5,16 @@ if [ "$#" -ne 4 ]; then
   echo "Usage: $0 <folder_path> <timeout_value> <parallel_size> <datasat_size>" >&2
   exit 1
 fi
-# 指定 Conda 的初始化脚本路径
-source /home/ubuntu/miniconda3/etc/profile.d/conda.sh
+# 你的 Conda 初始化脚本路径
+source /home/whl/miniconda3/etc/profile.d/conda.sh
 
-# 激活环境
-conda activate base
-cd /home/ubuntu/Fun_SAT/implementation/z3/build
+# 激活你的 Conda 环境
+conda activate funsat
+# 切换到 z3 的 build 目录
+cd /home/whl/SolSearch/implementation/z3/build
 
-# 在开始处理之前删除旧的results.txt文件，确保从干净的状态开始
-rm -f results.txt
-
-# 编译EasySAT程序
-# make -C /home/ubuntu/FunSAT
+# 重新编译Z3以应用新的函数修改
+echo "Re-compiling Z3..."
 make -j20
 make_exit_status=$?
 
@@ -25,10 +23,11 @@ if [ $make_exit_status -ne 0 ]; then
   echo "Error: make command failed. Exiting script." >&2
   exit 1
 fi
-sudo make install
-cd /home/ubuntu/Fun_SAT/implementation/z3/temp
-# 在开始处理之前删除旧的results.txt文件，确保从干净的状态开始
-rm -f results.txt
+echo "Compilation successful."
+
+# 在开始处理之前删除旧的results.txt文件
+# 注意：我们不再切换回 temp 目录，直接在这里操作
+rm -f ../temp/results.txt
 
 STARTtime=$(date +%s.%N)
 
@@ -38,7 +37,7 @@ timeout_value=$2
 parallel_size=$3
 datasat_size=$4
 
-# 随机读取目录中的30个 .cnf 文件
+# 随机读取目录中的 .cnf 文件
 file_names=$(find "$folder_path" -type f -name "*.cnf" | shuf | head -n ${datasat_size})
 counter=0
 total_time=0
@@ -47,38 +46,49 @@ normal_count=0
 excep_count=0
 
 declare -A run_times
-declare -A exit_status_s
 declare -A sat_status_s
 
 # 这个函数用于处理单个任务
 process_task() {
-  file_name=$1
+  local file_name=$1
+  # --- 关键修正：定义我们刚刚编译好的Z3可执行文件的绝对路径 ---
+  local z3_executable="/home/whl/SolSearch/implementation/z3/build/z3"
+  
+  # 检查可执行文件是否存在
+  if [ ! -f "$z3_executable" ]; then
+      echo "Z3 executable not found at $z3_executable"
+      # 记录错误并退出
+      echo "$file_name 0.0 1 UNKNOWN" >> ../temp/results.txt
+      return
+  fi
+
   start_time=$(date +%s.%N)
   
-  # 运行EasySAT并捕获输出
-  # output=$(timeout ${timeout_value}s z3 -wcnf -file "$file_name")
-  output=$(timeout ${timeout_value}s python /home/ubuntu/Fun_SAT/implementation/z3/temp/test.py "$file_name")
+  # --- 关键修正：直接调用C++编译产物，而不是Python脚本 ---
+  output=$(timeout ${timeout_value}s "$z3_executable" "$file_name")
+  
   exit_status=$?
   end_time=$(date +%s.%N)
   execution_time=$(awk "BEGIN {print $end_time - $start_time}")
   
   # 判断输出中是否包含特定字符串并记录
-  if [[ "$output" == *"s SATISFIABLE"* ]]; then
+  if [[ "$output" == "sat" ]]; then # Z3命令行直接输出 sat 或 unsat
     sat_status="SATISFIABLE"
-  elif [[ "$output" == *"s UNSATISFIABLE"* ]]; then
+  elif [[ "$output" == "unsat" ]]; then
     sat_status="UNSATISFIABLE"
   else
     sat_status="UNKNOWN"
   fi
   
   # 记录到results.txt
-  echo "$file_name $execution_time $exit_status $sat_status" >> results.txt
+  echo "$file_name $execution_time $exit_status $sat_status" >> ../temp/results.txt
 }
 
 export -f process_task
 export folder_path
 
 # 并发处理每个文件
+echo "Running evaluation on $datasat_size instances..."
 while read -r file_name; do
   counter=$((counter + 1))
   process_task "$file_name" &
@@ -93,7 +103,7 @@ while IFS= read -r line; do
   read -r file_name execution_time exit_status sat_status <<< "$line"
   exit_status_s["$file_name"]=$exit_status
   sat_status_s["$file_name"]=$sat_status
-  if [ $sat_status == "UNKNOWN" ]; then
+  if [ "$sat_status" == "UNKNOWN" ]; then
     timeout_count=$((timeout_count + 1))
     run_times["$file_name"]=$((timeout_value * 2))
     total_time=$(awk "BEGIN {print $total_time + $((timeout_value * 2))}")
@@ -102,9 +112,14 @@ while IFS= read -r line; do
     run_times["$file_name"]=$execution_time
     total_time=$(awk "BEGIN {print $total_time + $execution_time}")
   fi
-done < results.txt
+done < ../temp/results.txt
 
-average_time=$(awk "BEGIN {print $total_time / $counter}")
+if [ $counter -gt 0 ]; then
+    average_time=$(awk "BEGIN {print $total_time / $counter}")
+else
+    average_time=0
+fi
+
 
 # 输出结果
 counter=0
@@ -112,8 +127,8 @@ printf "\n"
 echo "ALLtimes:"
 for file_name in "${!run_times[@]}"; do
   counter=$((counter + 1))
-  printf "[TASK%03d]%s %s\n" "$counter" "$file_name"
-  if [ ${sat_status_s[$file_name]} == "UNKNOWN" ]; then
+  printf "[TASK%03d]%s\n" "$counter" "$file_name"
+  if [ "${sat_status_s[$file_name]}" == "UNKNOWN" ]; then
     echo "[RUNtime][TIMEOUT]${run_times[$file_name]} s"
   else
     echo "[RUNtime]${run_times[$file_name]} s"
@@ -129,9 +144,7 @@ echo "INTERRUPTcount: $excep_count"
 
 # 统计不同时间范围内的任务数量
 count_100s=0
-count_200s=0
 count_300s=0
-count_400s=0
 count_500s=0
 count_700s=0
 count_1000s=0
@@ -142,14 +155,8 @@ for file_name in "${!run_times[@]}"; do
   if [ $(echo "$execution_time <= 100" | bc) -eq 1 ]; then
     count_100s=$((count_100s + 1))
   fi
-  if [ $(echo "$execution_time <= 200" | bc) -eq 1 ]; then
-    count_200s=$((count_200s + 1))
-  fi
   if [ $(echo "$execution_time <= 300" | bc) -eq 1 ]; then
     count_300s=$((count_300s + 1))
-  fi
-  if [ $(echo "$execution_time <= 400" | bc) -eq 1 ]; then
-    count_400s=$((count_400s + 1))
   fi
   if [ $(echo "$execution_time <= 500" | bc) -eq 1 ]; then
     count_500s=$((count_500s + 1))
@@ -171,9 +178,6 @@ echo "500Scount: $count_500s"
 echo "700Scount: $count_700s"
 echo "1000Scount: $count_1000s"
 echo "1500Scount: $count_1500s"
-
-# make clean -C /home/ubuntu/Fun_SAT/implementation/EasySAT-main
-# rm -f results.txt
 
 ENDtime=$(date +%s.%N)
 script_execution_time=$(awk "BEGIN {print $ENDtime - $STARTtime}")

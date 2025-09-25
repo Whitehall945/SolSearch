@@ -1,0 +1,2 @@
+/home/whl/SolSearch/dataset/test_eval/24b93d0bf941e4b050c9109e4cb7faf4-connm-ue-csp-sat-n600-d-0.02-s1022905465.used-as.sat04-951.cnf 0.110951 0 UNKNOWN
+/home/whl/SolSearch/dataset/test_eval/c115ebeec47bb82fa7f9850a632ec94a-brent_71_0.25.cnf 2.00869 124 UNKNOWN
